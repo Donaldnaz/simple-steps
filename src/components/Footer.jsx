@@ -1,18 +1,19 @@
 import { Link } from "react-router-dom";
 import { contact } from "../data/content";
+import { useI18n } from "../i18n/LanguageContext";
 
 export default function Footer() {
+  const { copy } = useI18n();
+
   return (
     <footer className="site-footer">
       <div className="wrap footer-grid">
         <div>
-          <p className="footer-name">Simple Steps</p>
-          <p className="footer-tag">
-            Admissions and visa packages for study and travel abroad. The United States and Canada come first.
-          </p>
+          <p className="footer-name">Simple Steps 356</p>
+          <p className="footer-tag">{copy.footer.tagline}</p>
         </div>
         <div>
-          <p className="footer-label">Talk to us</p>
+          <p className="footer-label">{copy.footer.talk}</p>
           <ul className="footer-list">
             <li>
               <a href={`mailto:${contact.email}`}>{contact.email}</a>
@@ -28,28 +29,28 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <p className="footer-label">On this site</p>
+          <p className="footer-label">{copy.footer.onSite}</p>
           <ul className="footer-list">
             <li>
-              <Link to="/services">Services</Link>
+              <Link to="/services">{copy.nav.services}</Link>
             </li>
             <li>
-              <Link to="/countries">Countries</Link>
+              <Link to="/countries">{copy.nav.countries}</Link>
             </li>
             <li>
-              <Link to="/how-it-works">How it works</Link>
+              <Link to="/how-it-works">{copy.nav.process}</Link>
             </li>
             <li>
-              <Link to="/about">About</Link>
+              <Link to="/about">{copy.nav.about}</Link>
             </li>
             <li>
-              <Link to="/inquiry">Start an inquiry</Link>
+              <Link to="/inquiry">{copy.nav.inquiry}</Link>
             </li>
           </ul>
         </div>
       </div>
       <div className="wrap">
-        <p className="footer-note">Admissions, student visas, and travel support.</p>
+        <p className="footer-note">{copy.footer.note}</p>
       </div>
     </footer>
   );

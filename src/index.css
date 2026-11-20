@@ -164,9 +164,43 @@ img {
   white-space: nowrap;
 }
 
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 16px;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--navy);
+}
+
+.lang-switch button {
+  min-height: 36px;
+  min-width: 42px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.lang-switch button + button {
+  border-left: 1px solid var(--navy);
+}
+
+.lang-switch button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--sand);
+}
+
 .nav-toggle {
   display: none;
-  margin-left: auto;
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--navy);
@@ -905,6 +939,10 @@ textarea {
 }
 
 @media (max-width: 860px) {
+  .header-tools {
+    margin-left: auto;
+  }
+
   .nav-toggle {
     display: inline-flex;
     align-items: center;
@@ -947,6 +985,21 @@ textarea {
 @media (max-width: 700px) {
   .wrap {
     width: min(1120px, calc(100% - 2rem));
+  }
+
+  .brand-name {
+    font-size: 1.15rem;
+  }
+
+  .header-bar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-height: 64px;
+    padding-block: 10px;
+  }
+
+  .header-tools {
+    margin-left: 0;
   }
 
   .band,

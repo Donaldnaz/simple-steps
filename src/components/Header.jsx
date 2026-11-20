@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-
-const links = [
-  { to: "/services", label: "Services" },
-  { to: "/countries", label: "Countries" },
-  { to: "/how-it-works", label: "How it works" },
-  { to: "/about", label: "About" },
-];
+import { useI18n } from "../i18n/LanguageContext";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { lang, setLang, copy } = useI18n();
+  const links = [
+    { to: "/services", label: copy.nav.services },
+    { to: "/countries", label: copy.nav.countries },
+    { to: "/how-it-works", label: copy.nav.process },
+    { to: "/about", label: copy.nav.about },
+  ];
 
   useEffect(() => {
     setOpen(false);
@@ -34,17 +35,8 @@ export default function Header() {
             <span />
             <span />
           </span>
-          <span className="brand-name">Simple Steps</span>
+          <span className="brand-name">Simple Steps 356</span>
         </Link>
-        <button
-          type="button"
-          className="nav-toggle"
-          aria-expanded={open}
-          aria-controls="site-nav"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? "Close" : "Menu"}
-        </button>
         <nav id="site-nav" className={open ? "site-nav is-open" : "site-nav"}>
           <ul>
             {links.map((link) => (
@@ -54,9 +46,28 @@ export default function Header() {
             ))}
           </ul>
           <Link to="/inquiry" className="button button-copper">
-            Start an inquiry
+            {copy.nav.inquiry}
           </Link>
         </nav>
+        <div className="header-tools">
+          <div className="lang-switch" role="group" aria-label={copy.langLabel}>
+            <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+              EN
+            </button>
+            <button type="button" aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>
+              FR
+            </button>
+          </div>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={open}
+            aria-controls="site-nav"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? copy.nav.close : copy.nav.menu}
+          </button>
+        </div>
       </div>
     </header>
   );

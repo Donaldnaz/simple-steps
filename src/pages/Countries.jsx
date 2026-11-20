@@ -1,23 +1,25 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { countries } from "../data/content";
+import { fill } from "../i18n/copy";
+import { useI18n } from "../i18n/LanguageContext";
 
 export default function Countries() {
-  useEffect(() => {
-    document.title = "Countries — Simple Steps";
-  }, []);
+  const { copy } = useI18n();
+  const page = copy.countriesPage;
 
-  const primary = countries.filter((country) => country.role === "Primary");
-  const other = countries.filter((country) => country.role !== "Primary");
+  useEffect(() => {
+    document.title = page.title;
+  }, [page.title]);
+
+  const primary = copy.countries.filter((country) => country.primary);
+  const other = copy.countries.filter((country) => !country.primary);
 
   return (
     <div className="wrap page">
       <header className="page-intro">
-        <p className="eyebrow">Countries</p>
-        <h1>United States and Canada first.</h1>
-        <p className="deck">
-          Most files we open are for study in the United States or Canada. Other destinations stay available when the country is already decided.
-        </p>
+        <p className="eyebrow">{page.eyebrow}</p>
+        <h1>{page.heading}</h1>
+        <p className="deck">{page.deck}</p>
       </header>
       <div className="detail-list">
         {primary.map((country) => (
@@ -32,7 +34,7 @@ export default function Countries() {
             </ul>
             <p className="page-follow">
               <Link className="text-link" to={`/inquiry?country=${country.inquiry}`}>
-                Start a {country.name} inquiry
+                {fill(page.start, { name: country.name })}
               </Link>
             </p>
           </article>
@@ -51,7 +53,7 @@ export default function Countries() {
             </ul>
             <p className="page-follow">
               <Link className="text-link" to={`/inquiry?country=${country.inquiry}`}>
-                Name another country
+                {page.other}
               </Link>
             </p>
           </article>

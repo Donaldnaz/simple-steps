@@ -1,34 +1,36 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { audiences, countries, processSteps, services } from "../data/content";
+import { fill } from "../i18n/copy";
+import { useI18n } from "../i18n/LanguageContext";
 
 export default function Home() {
-  useEffect(() => {
-    document.title = "Simple Steps — Study and travel abroad";
-  }, []);
+  const { copy } = useI18n();
+  const page = copy.home;
 
-  const primary = countries.filter((country) => country.role === "Primary");
+  useEffect(() => {
+    document.title = page.title;
+  }, [page.title]);
+
+  const primary = copy.countries.filter((country) => country.primary);
 
   return (
     <>
       <section className="wrap hero">
         <div className="hero-copy">
-          <p className="eyebrow">Student visas and admissions</p>
-          <h1>A clear path to study in the United States or Canada.</h1>
-          <p className="deck">
-            Simple Steps helps you process the admission and the visa package, then prepare for the trip. The United States and Canada are the focus. Other countries are available when that plan is the right one.
-          </p>
+          <p className="eyebrow">{page.eyebrow}</p>
+          <h1>{page.heading}</h1>
+          <p className="deck">{page.deck}</p>
           <div className="hero-actions">
             <Link className="button button-primary" to="/inquiry">
-              Start an inquiry
+              {copy.nav.inquiry}
             </Link>
             <Link className="button button-ghost" to="/how-it-works">
-              See how it works
+              {page.how}
             </Link>
           </div>
         </div>
-        <aside className="hero-panel" aria-label="Main destinations">
-          <p className="panel-kicker">Main focus</p>
+        <aside className="hero-panel" aria-label={page.panelLabel}>
+          <p className="panel-kicker">{page.focus}</p>
           {primary.map((country, index) => (
             <article key={country.id} className="panel-country">
               <p className="panel-index">0{index + 1}</p>
@@ -37,27 +39,25 @@ export default function Home() {
               </h2>
               <p>{country.summary}</p>
               <Link className="text-link" to={`/inquiry?country=${country.inquiry}`}>
-                Start with {country.name}
+                {fill(page.startWith, { name: country.name })}
               </Link>
             </article>
           ))}
         </aside>
       </section>
 
-      <p className="wrap hero-index">
-        Admissions · United States · Canada · Other countries · Travel support
-      </p>
+      <p className="wrap hero-index">{page.index}</p>
 
       <section className="band">
         <div className="wrap">
           <div className="section-head">
-            <h2>What we prepare</h2>
+            <h2>{page.prepare}</h2>
             <Link className="text-link" to="/services">
-              All services
+              {page.allServices}
             </Link>
           </div>
           <div className="service-index">
-            {services.map((service) => (
+            {copy.services.map((service) => (
               <article key={service.id} className="service-index-item">
                 <p className="kicker">{service.kicker}</p>
                 <h3>
@@ -72,13 +72,13 @@ export default function Home() {
 
       <section className="wrap section">
         <div className="section-head">
-          <h2>Three steps</h2>
+          <h2>{page.steps}</h2>
           <Link className="text-link" to="/how-it-works">
-            The full process
+            {page.fullProcess}
           </Link>
         </div>
         <ol className="process-list">
-          {processSteps.map((step) => (
+          {copy.processSteps.map((step) => (
             <li key={step.number}>
               <p className="process-num">{step.number}</p>
               <div>
@@ -92,9 +92,9 @@ export default function Home() {
 
       <section className="band">
         <div className="wrap">
-          <h2>Who comes to Simple Steps</h2>
+          <h2>{page.who}</h2>
           <div className="audience-grid">
-            {audiences.map((audience) => (
+            {copy.audiences.map((audience) => (
               <article key={audience.title}>
                 <h3>{audience.title}</h3>
                 <p>{audience.text}</p>
@@ -106,11 +106,11 @@ export default function Home() {
 
       <section className="wrap cta-band">
         <div>
-          <h2>Tell us the country and the goal.</h2>
-          <p>We follow up by email, phone, or WhatsApp, using the method you choose.</p>
+          <h2>{page.cta}</h2>
+          <p>{page.ctaText}</p>
         </div>
         <Link className="button button-copper" to="/inquiry">
-          Start an inquiry
+          {copy.nav.inquiry}
         </Link>
       </section>
     </>

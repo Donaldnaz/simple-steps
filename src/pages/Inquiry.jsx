@@ -1,27 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  contact,
-  contactMethods,
-  disclaimer,
-  inquiryCountries,
-  inquiryGoals,
-} from "../data/content";
+import { contact } from "../data/content";
+import { fill } from "../i18n/copy";
+import { useI18n } from "../i18n/LanguageContext";
 
 const STEPS = ["country", "goal", "contact", "review"];
-
-const railLabels = {
-  country: "Country",
-  goal: "Goal",
-  contact: "Contact",
-  review: "Review",
-};
-
-const followUp = {
-  email: "We reply by email.",
-  phone: "We follow up by phone.",
-  whatsapp: "We follow up on WhatsApp.",
-};
 
 function blankAnswers(country = "") {
   return {
@@ -36,55 +19,49 @@ function blankAnswers(country = "") {
   };
 }
 
-function countryName(answers) {
+function labelFor(list, id) {
+  return list.find((item) => item.id === id)?.label ?? "";
+}
+
+function countryName(answers, countries) {
   if (answers.country === "other") return answers.otherCountry.trim();
-  return inquiryCountries.find((item) => item.id === answers.country)?.label ?? "";
+  return labelFor(countries, answers.country);
 }
 
-function goalName(id) {
-  return inquiryGoals.find((item) => item.id === id)?.label ?? "";
-}
-
-function methodName(id) {
-  return contactMethods.find((item) => item.id === id)?.label ?? "";
-}
-
-function validate(step, answers) {
-  const errors = {};
+function validate(step, answers, errors) {
+  const found = {};
   if (step === "country") {
-    if (!answers.country) errors.country = "Choose a country.";
+    if (!answers.country) found.country = errors.country;
     if (answers.country === "other" && answers.otherCountry.trim().length < 2) {
-      errors.otherCountry = "Enter the country name.";
+      found.otherCountry = errors.otherCountry;
     }
   }
-  if (step === "goal" && !answers.goal) {
-    errors.goal = "Choose what you need help with.";
-  }
+  if (step === "goal" && !answers.goal) found.goal = errors.goal;
   if (step === "contact") {
-    if (answers.name.trim().length < 2) errors.name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answers.email.trim())) {
-      errors.email = "Enter an email address we can reply to.";
-    }
-    if (answers.phone.replace(/\D/g, "").length < 7) {
-      errors.phone = "Enter a phone number we can use.";
-    }
-    if (!answers.method) errors.method = "Choose how we should reach you.";
+    if (answers.name.trim().length < 2) found.name = errors.name;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answers.email.trim())) found.email = errors.email;
+    if (answers.phone.replace(/\D/g, "").length < 7) found.phone = errors.phone;
+    if (!answers.method) found.method = errors.method;
   }
-  return errors;
+  return found;
 }
 
-function buildMailto(answers) {
-  const country = countryName(answers);
+function buildMailto(answers, text) {
+  const country = countryName(answers, text.inquiryCountries);
+  const goal = labelFor(text.inquiryGoals, answers.goal);
+  const method = labelFor(text.contactMethods, answers.method);
+  const review = text.inquiry.review;
   const lines = [
-    `Name: ${answers.name.trim()}`,
-    `Email: ${answers.email.trim()}`,
-    `Phone: ${answers.phone.trim()}`,
-    `Preferred contact: ${methodName(answers.method)}`,
-    `Country: ${country}`,
-    `Goal: ${goalName(answers.goal)}`,
-    `Note: ${answers.note.trim() || "None"}`,
+    text.inquiry.mailLanguage,
+    `${review.name}: ${answers.name.trim()}`,
+    `${review.email}: ${answers.email.trim()}`,
+    `${review.phone}: ${answers.phone.trim()}`,
+    `${review.method}: ${method}`,
+    `${review.country}: ${country}`,
+    `${review.goal}: ${goal}`,
+    `${review.note}: ${answers.note.trim() || text.inquiry.none}`,
   ];
-  const subject = `Simple Steps inquiry — ${country}`;
+  const subject = fill(text.inquiry.mailSubject, { country });
   return `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
 }
 
@@ -124,6 +101,8 @@ function ChoiceGroup({ legend, name, options, value, onChange, error, hideLegend
 }
 
 export default function Inquiry() {
+  const { copy } = useI18n();
+  const text = copy.inquiry;
   const [params] = useSearchParams();
   const requested = params.get("country");
   const initialCountry = ["usa", "canada", "other"].includes(requested) ? requested : "";
@@ -135,12 +114,12 @@ export default function Inquiry() {
   const step = STEPS[index];
 
   useEffect(() => {
-    document.title = "Start an inquiry — Simple Steps";
-  }, []);
+    document.title = text.title;
+  }, [text.title]);
 
   useEffect(() => {
     headingRef.current?.focus();
-  }, [index, done]);
+  }, [index, done, copy]);
 
   function update(partial) {
     setAnswers((current) => ({ ...current, ...partial }));
@@ -148,7 +127,7 @@ export default function Inquiry() {
   }
 
   function next() {
-    const found = validate(step, answers);
+    const found = validate(step, answers, text.errors);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setIndex((current) => Math.min(current + 1, STEPS.length - 1));
@@ -166,54 +145,52 @@ export default function Inquiry() {
     setAnswers(blankAnswers());
   }
 
-  const mailto = buildMailto(answers);
-  const place = countryName(answers);
+  const mailto = buildMailto(answers, copy);
+  const place = countryName(answers, copy.inquiryCountries);
 
   return (
     <div className="wrap page">
       <header className="page-intro">
-        <p className="eyebrow">Inquiry</p>
+        <p className="eyebrow">{text.eyebrow}</p>
         <h1 ref={headingRef} tabIndex={-1}>
-          {done ? "Your inquiry is ready to send." : stepHeading(step)}
+          {done ? text.headings.done : text.headings[step]}
         </h1>
-        <p className="deck">{done ? followUp[answers.method] : stepDeck(step)}</p>
+        <p className="deck">{done ? text.followUp[answers.method] : text.decks[step]}</p>
       </header>
 
       {done ? (
         <div className="confirm">
           <p className="confirm-line">
-            {place} · {goalName(answers.goal)} · {answers.name.trim()}
+            {place} · {labelFor(copy.inquiryGoals, answers.goal)} · {answers.name.trim()}
           </p>
-          <p>
-            Open your email to deliver these answers to Simple Steps. We see the inquiry after that email is sent. This page does not store it.
-          </p>
+          <p>{text.confirmBody}</p>
           <div className="hero-actions">
             <a className="button button-primary" href={mailto}>
-              Email this inquiry
+              {text.send}
             </a>
             <button type="button" className="button button-ghost" onClick={reset}>
-              Start another inquiry
+              {text.another}
             </button>
           </div>
           <p className="confirm-contact">
-            Or reach the desk at <a href={`mailto:${contact.email}`}>{contact.email}</a>,{" "}
-            <a href={contact.phoneHref}>{contact.phoneDisplay}</a>, or WhatsApp{" "}
+            {text.reach} <a href={`mailto:${contact.email}`}>{contact.email}</a>,{" "}
+            <a href={contact.phoneHref}>{contact.phoneDisplay}</a>, {text.orWhatsapp}{" "}
             <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
               {contact.whatsappDisplay}
             </a>
             .
           </p>
-          <p className="disclaimer">{disclaimer}</p>
+          <p className="disclaimer">{copy.disclaimer}</p>
         </div>
       ) : (
         <div className="inquiry-layout">
-          <ol className="step-rail" aria-label="Inquiry progress">
+          <ol className="step-rail" aria-label={text.progress}>
             {STEPS.map((name, stepIndex) => {
               const state = stepIndex === index ? "is-current" : stepIndex < index ? "is-done" : "";
               return (
                 <li key={name} className={state}>
                   <span>0{stepIndex + 1}</span>
-                  {railLabels[name]}
+                  {text.rails[name]}
                 </li>
               );
             })}
@@ -228,16 +205,14 @@ export default function Inquiry() {
               else next();
             }}
           >
-            <p className="step-count">
-              Step {index + 1} of {STEPS.length}
-            </p>
+            <p className="step-count">{fill(text.stepCount, { current: index + 1, total: STEPS.length })}</p>
 
             {step === "country" ? (
               <>
                 <ChoiceGroup
-                  legend="Country"
+                  legend={text.rails.country}
                   name="country"
-                  options={inquiryCountries}
+                  options={copy.inquiryCountries}
                   value={answers.country}
                   onChange={(country) => update({ country })}
                   error={errors.country}
@@ -245,7 +220,7 @@ export default function Inquiry() {
                 />
                 {answers.country === "other" ? (
                   <label className="field">
-                    <span>Country name</span>
+                    <span>{text.countryName}</span>
                     <input
                       value={answers.otherCountry}
                       onChange={(event) => update({ otherCountry: event.target.value })}
@@ -266,9 +241,9 @@ export default function Inquiry() {
 
             {step === "goal" ? (
               <ChoiceGroup
-                legend="Goal"
+                legend={text.rails.goal}
                 name="goal"
-                options={inquiryGoals}
+                options={copy.inquiryGoals}
                 value={answers.goal}
                 onChange={(goal) => update({ goal })}
                 error={errors.goal}
@@ -278,9 +253,9 @@ export default function Inquiry() {
 
             {step === "contact" ? (
               <fieldset className="contact-fields">
-                <legend className="sr-only">Your details</legend>
+                <legend className="sr-only">{text.detailsLegend}</legend>
                 <label className="field">
-                  <span>Name</span>
+                  <span>{text.name}</span>
                   <input
                     value={answers.name}
                     onChange={(event) => update({ name: event.target.value })}
@@ -296,7 +271,7 @@ export default function Inquiry() {
                   ) : null}
                 </label>
                 <label className="field">
-                  <span>Email</span>
+                  <span>{text.email}</span>
                   <input
                     type="email"
                     value={answers.email}
@@ -313,7 +288,7 @@ export default function Inquiry() {
                   ) : null}
                 </label>
                 <label className="field">
-                  <span>Phone</span>
+                  <span>{text.phone}</span>
                   <input
                     type="tel"
                     value={answers.phone}
@@ -330,15 +305,15 @@ export default function Inquiry() {
                   ) : null}
                 </label>
                 <ChoiceGroup
-                  legend="Preferred way to reach you"
+                  legend={text.methodLegend}
                   name="method"
-                  options={contactMethods}
+                  options={copy.contactMethods}
                   value={answers.method}
                   onChange={(method) => update({ method })}
                   error={errors.method}
                 />
                 <label className="field">
-                  <span>Note, optional</span>
+                  <span>{text.note}</span>
                   <textarea
                     value={answers.note}
                     onChange={(event) => update({ note: event.target.value })}
@@ -352,32 +327,32 @@ export default function Inquiry() {
             {step === "review" ? (
               <dl className="review-list">
                 <div>
-                  <dt>Country</dt>
+                  <dt>{text.review.country}</dt>
                   <dd>{place}</dd>
                 </div>
                 <div>
-                  <dt>Goal</dt>
-                  <dd>{goalName(answers.goal)}</dd>
+                  <dt>{text.review.goal}</dt>
+                  <dd>{labelFor(copy.inquiryGoals, answers.goal)}</dd>
                 </div>
                 <div>
-                  <dt>Name</dt>
+                  <dt>{text.review.name}</dt>
                   <dd>{answers.name.trim()}</dd>
                 </div>
                 <div>
-                  <dt>Email</dt>
+                  <dt>{text.review.email}</dt>
                   <dd>{answers.email.trim()}</dd>
                 </div>
                 <div>
-                  <dt>Phone</dt>
+                  <dt>{text.review.phone}</dt>
                   <dd>{answers.phone.trim()}</dd>
                 </div>
                 <div>
-                  <dt>Preferred contact</dt>
-                  <dd>{methodName(answers.method)}</dd>
+                  <dt>{text.review.method}</dt>
+                  <dd>{labelFor(copy.contactMethods, answers.method)}</dd>
                 </div>
                 <div>
-                  <dt>Note</dt>
-                  <dd className="review-note">{answers.note.trim() || "None"}</dd>
+                  <dt>{text.review.note}</dt>
+                  <dd className="review-note">{answers.note.trim() || text.none}</dd>
                 </div>
               </dl>
             ) : null}
@@ -385,41 +360,21 @@ export default function Inquiry() {
             <div className="form-actions">
               {index > 0 ? (
                 <button type="button" className="button button-ghost" onClick={back}>
-                  Back
+                  {text.back}
                 </button>
               ) : (
                 <Link className="button button-ghost" to="/">
-                  Cancel
+                  {text.cancel}
                 </Link>
               )}
               <button type="submit" className="button button-primary">
-                {step === "review" ? "Confirm and continue" : "Continue"}
+                {step === "review" ? text.confirm : text.continue}
               </button>
             </div>
-            <p className="disclaimer">{disclaimer}</p>
+            <p className="disclaimer">{copy.disclaimer}</p>
           </form>
         </div>
       )}
     </div>
   );
-}
-
-function stepHeading(step) {
-  if (step === "country") return "Where do you want to go?";
-  if (step === "goal") return "What should we prepare?";
-  if (step === "contact") return "How should we reach you?";
-  return "Check this before you send.";
-}
-
-function stepDeck(step) {
-  if (step === "country") {
-    return "The United States and Canada are the main focus. Choose another country if the plan sits elsewhere.";
-  }
-  if (step === "goal") {
-    return "Admission, a student visa, both, or help with the travel around a trip.";
-  }
-  if (step === "contact") {
-    return "We use this only to follow up on this inquiry.";
-  }
-  return "Nothing is saved on this site. The next screen gives you an email with these answers filled in.";
 }
