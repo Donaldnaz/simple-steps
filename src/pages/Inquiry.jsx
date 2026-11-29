@@ -46,7 +46,7 @@ function validate(step, answers, errors) {
   return found;
 }
 
-function buildMailto(answers, text) {
+function inquiryDraft(answers, text) {
   const country = countryName(answers, text.inquiryCountries);
   const goal = labelFor(text.inquiryGoals, answers.goal);
   const method = labelFor(text.contactMethods, answers.method);
@@ -62,7 +62,33 @@ function buildMailto(answers, text) {
     `${review.note}: ${answers.note.trim() || text.inquiry.none}`,
   ];
   const subject = fill(text.inquiry.mailSubject, { country });
-  return `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+  const body = lines.join("\n");
+  return { subject, body, country, goal, method };
+}
+
+async function deliverInquiry(answers, text) {
+  const { subject, body } = inquiryDraft(answers, text);
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(contact.email)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: answers.name.trim(),
+        email: answers.email.trim(),
+        phone: answers.phone.trim(),
+        message: body,
+        _replyto: answers.email.trim(),
+        _subject: subject,
+        _captcha: "false",
+        _template: "table",
+      }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (response.ok && String(payload.success) === "true") return "sent";
+  } catch {
+    return "failed";
+  }
+  return "failed";
 }
 
 function ChoiceGroup({ legend, name, options, value, onChange, error, hideLegend = false }) {
@@ -110,6 +136,8 @@ export default function Inquiry() {
   const [index, setIndex] = useState(0);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState("");
   const headingRef = useRef(null);
   const step = STEPS[index];
 
@@ -140,12 +168,13 @@ export default function Inquiry() {
 
   function reset() {
     setDone(false);
+    setSending(false);
+    setSendFailed("");
     setIndex(0);
     setErrors({});
     setAnswers(blankAnswers());
   }
 
-  const mailto = buildMailto(answers, copy);
   const place = countryName(answers, copy.inquiryCountries);
 
   return (
@@ -163,12 +192,9 @@ export default function Inquiry() {
           <p className="confirm-line">
             {place} · {labelFor(copy.inquiryGoals, answers.goal)} · {answers.name.trim()}
           </p>
-          <p>{text.confirmBody}</p>
+          <p>{fill(text.confirmBody, { email: contact.email })}</p>
           <div className="hero-actions">
-            <a className="button button-primary" href={mailto}>
-              {text.send}
-            </a>
-            <button type="button" className="button button-ghost" onClick={reset}>
+            <button type="button" className="button button-primary" onClick={reset}>
               {text.another}
             </button>
           </div>
@@ -201,8 +227,17 @@ export default function Inquiry() {
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              if (step === "review") setDone(true);
-              else next();
+              if (step !== "review") {
+                next();
+                return;
+              }
+              setSending(true);
+              setSendFailed("");
+              deliverInquiry(answers, copy).then((outcome) => {
+                setSending(false);
+                if (outcome === "sent") setDone(true);
+                else setSendFailed("failed");
+              });
             }}
           >
             <p className="step-count">{fill(text.stepCount, { current: index + 1, total: STEPS.length })}</p>
@@ -357,6 +392,12 @@ export default function Inquiry() {
               </dl>
             ) : null}
 
+            {sendFailed === "failed" ? (
+              <p className="field-error" role="alert">
+                {text.sendFailed}
+              </p>
+            ) : null}
+
             <div className="form-actions">
               {index > 0 ? (
                 <button type="button" className="button button-ghost" onClick={back}>
@@ -367,8 +408,8 @@ export default function Inquiry() {
                   {text.cancel}
                 </Link>
               )}
-              <button type="submit" className="button button-primary">
-                {step === "review" ? text.confirm : text.continue}
+              <button type="submit" className="button button-primary" disabled={sending}>
+                {sending ? text.sending : step === "review" ? text.confirm : text.continue}
               </button>
             </div>
             <p className="disclaimer">{copy.disclaimer}</p>

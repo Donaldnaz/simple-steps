@@ -259,6 +259,11 @@ img {
   color: var(--sand);
 }
 
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .button-primary:hover {
   background: var(--navy-soft);
 }
