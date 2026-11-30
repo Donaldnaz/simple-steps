@@ -86,7 +86,10 @@ export default async function handler(req, res) {
       return;
     }
     const payload = await postToInbox({ name, email, phone, message, subject });
-    res.status(200).json({ ok: String(payload.success) === "true" });
+    res.status(200).json({
+      ok: String(payload.success) === "true",
+      detail: String(payload.message || "").slice(0, 180),
+    });
   } catch {
     res.status(502).json({ ok: false });
   }
