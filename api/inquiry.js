@@ -55,11 +55,7 @@ function postToInbox(payload) {
           raw += chunk;
         });
         res.on("end", () => {
-          try {
-            resolve(JSON.parse(raw));
-          } catch {
-            resolve({});
-          }
+          resolve({ status: res.statusCode || 0, raw: raw.slice(0, 300) });
         });
       },
     );
@@ -88,10 +84,16 @@ export default async function handler(req, res) {
       res.status(400).json({ ok: false });
       return;
     }
-    const payload = await postToInbox({ name, email, phone, message, subject });
+    const result = await postToInbox({ name, email, phone, message, subject });
+    let payload = {};
+    try {
+      payload = JSON.parse(result.raw);
+    } catch {
+      payload = {};
+    }
     res.status(200).json({
       ok: String(payload.success) === "true",
-      detail: String(payload.message || "").slice(0, 180),
+      detail: `${result.status} ${result.raw}`.slice(0, 240),
     });
   } catch (error) {
     res.status(502).json({
