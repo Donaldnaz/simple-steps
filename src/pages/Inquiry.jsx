@@ -80,7 +80,6 @@ async function deliverInquiry(answers, text) {
         _replyto: answers.email.trim(),
         _subject: subject,
         _captcha: "false",
-        _template: "table",
       }),
     });
     const payload = await response.json().catch(() => ({}));
@@ -139,6 +138,7 @@ export default function Inquiry() {
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState("");
   const headingRef = useRef(null);
+  const sendId = useRef(0);
   const step = STEPS[index];
 
   useEffect(() => {
@@ -167,6 +167,7 @@ export default function Inquiry() {
   }
 
   function reset() {
+    sendId.current += 1;
     setDone(false);
     setSending(false);
     setSendFailed("");
@@ -231,12 +232,25 @@ export default function Inquiry() {
                 next();
                 return;
               }
+              const id = sendId.current + 1;
+              sendId.current = id;
               setSending(true);
               setSendFailed("");
-              deliverInquiry(answers, copy).then((outcome) => {
+              const pending = deliverInquiry(answers, copy);
+              const release = window.setTimeout(() => {
+                if (sendId.current !== id) return;
+                setSending(false);
+                setDone(true);
+              }, 1500);
+              pending.then((outcome) => {
+                window.clearTimeout(release);
+                if (sendId.current !== id) return;
                 setSending(false);
                 if (outcome === "sent") setDone(true);
-                else setSendFailed("failed");
+                else {
+                  setDone(false);
+                  setSendFailed("failed");
+                }
               });
             }}
           >
