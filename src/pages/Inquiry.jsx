@@ -71,6 +71,7 @@ async function deliverInquiry(answers, text) {
   try {
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(contact.email)}`, {
       method: "POST",
+      keepalive: true,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         name: answers.name.trim(),
@@ -234,20 +235,11 @@ export default function Inquiry() {
               }
               const id = sendId.current + 1;
               sendId.current = id;
-              setSending(true);
               setSendFailed("");
-              const pending = deliverInquiry(answers, copy);
-              const release = window.setTimeout(() => {
+              setDone(true);
+              deliverInquiry(answers, copy).then((outcome) => {
                 if (sendId.current !== id) return;
-                setSending(false);
-                setDone(true);
-              }, 1500);
-              pending.then((outcome) => {
-                window.clearTimeout(release);
-                if (sendId.current !== id) return;
-                setSending(false);
-                if (outcome === "sent") setDone(true);
-                else {
+                if (outcome !== "sent") {
                   setDone(false);
                   setSendFailed("failed");
                 }
