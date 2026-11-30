@@ -42,7 +42,10 @@ function postToInbox(payload) {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          Origin: "http://localhost:5173",
           Referer: ALLOWED_REFERER,
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           "Content-Length": Buffer.byteLength(body),
         },
       },
@@ -90,7 +93,10 @@ export default async function handler(req, res) {
       ok: String(payload.success) === "true",
       detail: String(payload.message || "").slice(0, 180),
     });
-  } catch {
-    res.status(502).json({ ok: false });
+  } catch (error) {
+    res.status(502).json({
+      ok: false,
+      detail: String(error && error.message ? error.message : "send failed").slice(0, 180),
+    });
   }
 }
