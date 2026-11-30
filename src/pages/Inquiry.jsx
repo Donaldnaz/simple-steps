@@ -68,16 +68,33 @@ function inquiryDraft(answers, text) {
 
 async function deliverInquiry(answers, text) {
   const { subject, body } = inquiryDraft(answers, text);
+  const fields = {
+    name: answers.name.trim(),
+    email: answers.email.trim(),
+    phone: answers.phone.trim(),
+    message: body,
+    subject,
+  };
   try {
+    if (import.meta.env.PROD) {
+      const response = await fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(fields),
+      });
+      const payload = await response.json().catch(() => ({}));
+      return response.ok && payload.ok ? "sent" : "failed";
+    }
+
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(contact.email)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        name: answers.name.trim(),
-        email: answers.email.trim(),
-        phone: answers.phone.trim(),
-        message: body,
-        _replyto: answers.email.trim(),
+        name: fields.name,
+        email: fields.email,
+        phone: fields.phone,
+        message: fields.message,
+        _replyto: fields.email,
         _subject: subject,
         _captcha: "false",
         _template: "table",
